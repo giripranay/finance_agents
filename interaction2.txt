@@ -1,0 +1,136 @@
+✅ API Key loaded: AIzaSyAip_Spl86DDoPv...F21c
+
+================================================================================
+🤖 MULTI-AGENT SYSTEM - ORCHESTRATOR + REPORT AGENT
+================================================================================
+
+Welcome! Type your questions or requests below.
+Commands: 'quit', 'exit', or 'stop' to end the conversation
+
+⚡ Using Open AI GPT-4o
+================================================================================
+
+🤖 Orchestrator: Initializing...
+
+
+Tool #1: ask_user
+Hello! I'm the Orchestrator Agent here to assist you. I can route you to specialized agents for various services. Currently, I can help with CPI Reports, including ACH Refund, Premium Billing, and D&L Impairment reports. Payments, Claims, and Mortgage services are coming soon. How can I assist you today?: reports
+
+Tool #2: report_agent_tool
+
+================================================================================
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+ing ACH Refund, Premium Billing, and D&L Impairment reports. Payments, Claims, and Mortgage services are coming soon. How can I assist you today?: reports      
+
+Tool #2: report_agent_tool
+
+================================================================================
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+
+Tool #2: report_agent_tool
+
+================================================================================
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+Tool #2: report_agent_tool
+
+================================================================================
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+
+================================================================================
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+================================================================================
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+
+Tool #2: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI Premium Billing
+
+Tool #2: ask_user
+
+Tool #2: ask_user
+Tool #2: ask_user
+Great! What is the account number?: 3432
+Great! What is the account number?: 3432
+
+
+Tool #3: ask_user
+Would you like to specify a report date (YYYY-MM-DD)? Press Enter to use today's date.: 2025-10-10
+
+Tool #4: serve_excel_report
+
+🔄 Generating Excel report...
+   Report: CPI Premium Billing
+   Account: 3432
+   Date: 2025-10-10
+
+✅ Report generated successfully
+   File Path: generated_reports\CPI_Premium_Billing_3432_2025-10-10.xlsx
+
+Tool #5: ask_user
+Report generated successfully! Would you like to generate another report? (yes/no): exit
+If you need any more assistance in the future, feel free to ask. Have a great day!
+================================================================================
+🤖 REPORT AGENT COMPLETED
+================================================================================
+
+If you need any more assistance in the future, feel free to ask. Have a great day!👤 You: exit
+
+Tool #3: ask_user
+Thank you for using our service! If you have any more questions or need assistance in the future, don't hesitate to reach out. Have a wonderful day!: stop      
+Thank you for using our service! If you have any more questions or need assistance in the future, don't hesitate to reach out. Have a wonderful day!
+(quicklink_agent) PS C:\Users\girip\Desktop\SWBC\Innovation\finance_agents>

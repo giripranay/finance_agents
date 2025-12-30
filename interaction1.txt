@@ -1,0 +1,55 @@
+(quicklink_agent) PS C:\Users\girip\Desktop\personal_projects\bank\docbooker_server> python .\1_ql_strands_orchestrator_claude.py
+✅ API Key loaded: AIzaSyAip_Spl86DDoPv...F21c
+
+================================================================================
+🤖 MULTI-AGENT SYSTEM - ORCHESTRATOR + REPORT AGENT
+================================================================================
+
+Welcome! Type your questions or requests below.
+Commands: 'quit', 'exit', or 'stop' to end the conversation
+
+⚡ Using Google Gemini 2.0 Flash
+================================================================================
+
+🤖 Orchestrator: Initializing...
+
+
+Tool #1: ask_user
+Hello! I'm the Orchestrator Agent here to assist you. I can route you to specialized agents for various services. Currently, I can help with CPI Reports, including ACH Refund, Premium Billing, and D&L Impairment reports. Payments, Claims, and Mortgage services are coming soon. How can I assist you today?: ACH Refund
+
+Tool #2: report_agent_tool
+
+================================================================================
+🤖 REPORT AGENT ACTIVATED
+================================================================================
+
+   [Report Agent thinking...]
+
+Tool #1: ask_user
+Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment): CPI ACH Refu
+nd
+
+Tool #2: ask_user
+Great! What is the account number?: 23423
+
+Tool #3: ask_user
+Would you like to specify a report date (YYYY-MM-DD)? Press Enter to use today's date.: 2025-12-30
+
+Tool #4: serve_excel_report
+
+   🔄 [Generating report...]
+
+   ✅ [Report Generated Successfully!]
+      Report: CPI ACH Refund
+      Account: 23423
+      Date: 2025-12-30
+      File: /reports/CPI_ACH_Refund_23423_2025-12-30.xlsx
+
+Tool #5: ask_user
+Report generated successfully! Would you like to generate another report? (yes/no): no
+Thank you! If you need any more reports in the future, feel free to reach out. Have a great day!
+================================================================================
+🤖 REPORT AGENT COMPLETED
+================================================================================
+
+The report agent has successfully handled your ACH Refund report request. If you need any more assistance or reports in the future, feel free to reach out. Have a great day!👤 You:
