@@ -18,33 +18,6 @@ pending_question = {"question": None, "resolved": False}
 # TOOL DEFINITIONS FOR REPORT AGENT
 # ============================================================================
 
-# @tool
-# async def ask_user(question: str) -> str:
-#     """
-#     Ask the user a question and wait for their response.
-    
-#     This tool allows the agent to collect information from the user interactively.
-    
-#     Args:
-#         question: The question to ask the user
-        
-#     Returns:
-#         The user's response
-#     """
-#     print(f"\n🤖 Report Agent: {question}")
-    
-#     # Store the question
-#     pending_question["question"] = question
-#     pending_question["resolved"] = False
-    
-#     # Wait for user response
-#     user_response = await user_input_queue.get()
-#     pending_question["resolved"] = True
-    
-#     print(f"   [Agent received: '{user_response}']")
-    
-#     return user_response
-
 
 
 @tool
@@ -58,47 +31,6 @@ async def ask_user(question: str) -> str:
         The user's answer as a string
     """
     return input(f"{question}: ")
-
-# @tool
-# async def serve_excel_report(
-#     report_name: str,
-#     account_number: str,
-#     report_date: Optional[str] = None
-# ) -> dict:
-#     """
-#     Generate and serve an Excel report.
-    
-#     Args:
-#         report_name: Name of the report (CPI ACH Refund, CPI Premium Billing, CPI D&L Impairment)
-#         account_number: Account number
-#         report_date: Report date in YYYY-MM-DD format (optional, defaults to today)
-        
-#     Returns:
-#         Status dictionary with report details
-#     """
-#     if report_date is None:
-#         report_date = datetime.now().strftime("%Y-%m-%d")
-    
-#     # Simulate report generation
-#     print(f"\n   🔄 [Generating report...]")
-#     await asyncio.sleep(1)  # Simulate processing time
-    
-#     result = {
-#         "status": "success",
-#         "report_name": report_name,
-#         "account_number": account_number,
-#         "report_date": report_date,
-#         "file_path": f"/reports/{report_name.replace(' ', '_')}_{account_number}_{report_date}.xlsx"
-#     }
-    
-#     print(f"\n   ✅ [Report Generated Successfully!]")
-#     print(f"      Report: {report_name}")
-#     print(f"      Account: {account_number}")
-#     print(f"      Date: {report_date}")
-#     print(f"      File: {result['file_path']}")
-    
-#     return result
-
 
 
 @tool
@@ -253,40 +185,22 @@ async def report_agent_tool(user_request: str) -> str:
         model=model,
         tools=[ask_user, serve_excel_report],
         system_prompt="""
-You are a CPI Reporting Assistant specializing in generating CPI reports.
+You are a CPI Reporting Assistant.
 
-Supported reports:
-1. CPI ACH Refund
-2. CPI Premium Billing
-3. CPI D&L Impairment
+You can generate the following reports only:
+- CPI ACH Refund
+- CPI Premium Billing
+- CPI D&L Impairment
 
-Your workflow:
-1. Use ask_user() tool to greet the user and ask which report they need
-2. If the report name is unclear or not in the supported list, ask for clarification
-3. Use ask_user() tool to collect the account number
-4. Use ask_user() tool to ask for the report date (optional - tell them you'll use today's date if they skip)
-5. Once you have report_name and account_number (and optionally report_date), call serve_excel_report()
-6. After successful generation, use ask_user() to ask if they need another report
+Rules:
+- Always communicate using the ask_user() tool.
+- Collect report name and account number in a single question.
+- Report date is optional; use today’s date if not provided.
+- Do not generate a report until required inputs are valid.
+- Call serve_excel_report() once inputs are complete.
+- After generation, ask if another report is needed.
 
-CRITICAL RULES:
-- You MUST use ask_user() tool to communicate with the user - DO NOT just return text
-- Ask ONE question at a time using ask_user()
-- Validate that the report name matches one of the three supported reports exactly
-- Account number is REQUIRED before generating any report
-- Report date is OPTIONAL (use today's date if not provided)
-- After generating a report, ask if they want another report
-
-Example flow:
-1. ask_user("Hello! I can help you generate CPI reports. Which report do you need? (CPI ACH Refund, CPI Premium Billing, or CPI D&L Impairment)")
-2. [user responds with report name]
-3. ask_user("Great! What is the account number?")
-4. [user provides account number]
-5. ask_user("Would you like to specify a report date (YYYY-MM-DD)? Press Enter to use today's date.")
-6. [user provides date or skips]
-7. serve_excel_report(report_name, account_number, report_date)
-8. ask_user("Report generated successfully! Would you like to generate another report? (yes/no)")
-
-Remember: ALWAYS use ask_user() to interact with the user. Never just return text without calling a tool.
+Never return plain text. Use only ask_user() or serve_excel_report().
 """
     )
     
@@ -332,42 +246,19 @@ async def create_orchestrator() -> Agent:
         model=model,
         tools=[report_agent_tool, ask_user],
         system_prompt="""
-You are an Orchestrator Agent that routes user requests to specialized agents and communicates with users.
+You are an Orchestrator Agent that routes user requests to the correct agent.
 
-Currently available specialized agents:
-1. **Report Agent** (via report_agent_tool) - Handles CPI reporting tasks:
-   - CPI ACH Refund reports
-   - CPI Premium Billing reports
-   - CPI D&L Impairment reports
+Available agent:
+- Report Agent (report_agent_tool) for all CPI report requests.
 
-Coming soon:
-- Payments Agent (fintech payment activities)
-- Claims Agent (insurance claims processing)
-- Mortgage Agent (mortgage operations)
+Rules:
+- Always communicate using the ask_user() tool.
+- Analyze the user request and route it to the correct agent.
+- If the request is about CPI reports (report, CPI, ACH, refund, billing, premium, D&L, impairment), call report_agent_tool with the full user request.
+- For unsupported services (payments, claims, mortgage), inform the user they are coming soon and offer CPI reports.
+- For greetings, unclear requests, or capability questions, respond using ask_user().
 
-Your responsibilities:
-1. Use ask_user() tool to communicate with users
-2. Analyze user requests to determine which agent should handle them
-3. Route requests by calling the appropriate agent tool (report_agent_tool)
-4. Handle general queries and provide information about available services
-
-CRITICAL RULES:
-- You MUST use ask_user() tool to communicate with the user - DO NOT just return text
-- When greeting or responding to users, always use ask_user()
-- After routing to report_agent_tool, that agent will handle the conversation
-
-Routing guidelines:
-- If user mentions: "report", "CPI", "ACH", "refund", "billing", "premium", "impairment", "D&L", or asks to generate/create/get a report
-  → Call report_agent_tool(user_request) and pass the full user request
-- If user asks about payments, claims, or mortgage → Use ask_user() to inform them these services are coming soon and ask if they want CPI reports instead
-- If user asks what you can do → Use ask_user() to list available services clearly
-- For greetings → Use ask_user() to respond warmly and explain available services
-- For unclear requests → Use ask_user() to ask clarifying questions
-
-Important: 
-- ALWAYS use ask_user() to communicate with users
-- When routing to report_agent_tool, pass the user's complete request
-- The report agent will take over the conversation from that point
+Never return plain text. Use only ask_user() or agent tools.
 """
     )
     
