@@ -4,7 +4,6 @@ from datetime import datetime
 from typing import Optional, Dict
 import streamlit as st
 from strands import Agent, tool
-from strands.models.gemini import GeminiModel
 from strands.models.openai import OpenAIModel
 from openpyxl import Workbook
 
@@ -13,7 +12,7 @@ from openpyxl import Workbook
 # ============================================================================
 
 st.set_page_config(
-    page_title="AP Portal Finance Agents",
+    page_title="CPI Multi-Agent System",
     page_icon="🤖",
     layout="wide"
 )
@@ -33,6 +32,18 @@ if "initialized" not in st.session_state:
 
 if "agent_logs" not in st.session_state:
     st.session_state.agent_logs = []
+
+if "show_domain_tabs" not in st.session_state:
+    st.session_state.show_domain_tabs = True
+
+if "show_report_buttons" not in st.session_state:
+    st.session_state.show_report_buttons = False
+
+if "current_domain" not in st.session_state:
+    st.session_state.current_domain = None
+
+if "pending_selection" not in st.session_state:
+    st.session_state.pending_selection = None
 
 # ============================================================================
 # TOOL DEFINITIONS
@@ -60,6 +71,48 @@ async def ask_user(question: str) -> str:
     })
     
     return "Message displayed to user. Waiting for their response."
+
+
+@tool
+async def show_domain_options() -> str:
+    """
+    Display domain selection tabs for the user to choose a service category.
+    Available domains: Reports, Payments, Mortgage, Claims
+    
+    Returns:
+        Confirmation that options are displayed
+    """
+    st.session_state.show_domain_tabs = True
+    st.session_state.show_report_buttons = False
+    
+    st.session_state.agent_logs.append({
+        "timestamp": datetime.now().strftime("%H:%M:%S"),
+        "type": "DOMAIN_OPTIONS_SHOWN",
+        "message": "Domain selection tabs displayed"
+    })
+    
+    return "Domain selection tabs are now displayed. Waiting for user to select a domain."
+
+
+@tool
+async def show_report_options() -> str:
+    """
+    Display report type buttons for the user to choose which CPI report to generate.
+    Available reports: CPI ACH Refund, CPI Premium Billing, CPI D&L Impairment
+    
+    Returns:
+        Confirmation that report options are displayed
+    """
+    st.session_state.show_report_buttons = True
+    st.session_state.show_domain_tabs = False
+    
+    st.session_state.agent_logs.append({
+        "timestamp": datetime.now().strftime("%H:%M:%S"),
+        "type": "REPORT_OPTIONS_SHOWN",
+        "message": "Report type buttons displayed"
+    })
+    
+    return "Report type buttons are now displayed. Waiting for user to select a report type."
 
 
 @tool
@@ -146,6 +199,14 @@ async def serve_excel_report(
     file_path = os.path.join("generated_reports", file_name)
 
     wb.save(file_path)
+    
+    # Store file path for download button
+    st.session_state.messages.append({
+        "role": "assistant", 
+        "content": f"✅ Report generated successfully!\n\n**Report:** {report_name}\n**Account:** {account_number}\n**Date:** {report_date}",
+        "file_path": file_path,
+        "file_name": file_name
+    })
 
     return {
         "status": "success",
@@ -181,9 +242,9 @@ async def report_agent_tool(user_request: str) -> str:
     })
     
     # Create Report Agent
-    api_key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
-        raise ValueError("API key environment variable is not set")
+        raise ValueError("OPENAI_API_KEY environment variable is not set")
     
     model = OpenAIModel(
         client_args={"api_key": api_key},
@@ -193,7 +254,7 @@ async def report_agent_tool(user_request: str) -> str:
     
     report_agent = Agent(
         model=model,
-        tools=[ask_user, serve_excel_report],
+        tools=[ask_user, serve_excel_report, show_report_options],
         system_prompt="""
 You are a CPI Reporting Assistant.
 
@@ -203,14 +264,14 @@ You can generate the following reports only:
 - CPI D&L Impairment
 
 Rules:
-- Always communicate using the ask_user() tool.
-- Collect report name and account number in a single question.
+- When user first asks about reports or wants to generate a report, call show_report_options() to display the 3 report type buttons.
+- After user selects a report type, use ask_user() to collect the account number.
 - Report date is optional; use today's date if not provided.
 - Do not generate a report until required inputs are valid.
 - Call serve_excel_report() once inputs are complete.
-- After generation, ask if another report is needed.
+- After generation, use ask_user() to ask if they need another report.
 
-Never return plain text. Use only ask_user() or serve_excel_report().
+Never return plain text. Use only ask_user(), show_report_options(), or serve_excel_report().
 """
     )
     
@@ -234,9 +295,9 @@ Never return plain text. Use only ask_user() or serve_excel_report().
 async def create_orchestrator() -> Agent:
     """Create the orchestrator agent with report agent as a tool"""
     
-    api_key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
-        raise ValueError("API key environment variable is not set")
+        raise ValueError("OPENAI_API_KEY environment variable is not set")
     
     model = OpenAIModel(
         client_args={"api_key": api_key},
@@ -246,21 +307,23 @@ async def create_orchestrator() -> Agent:
     
     orchestrator = Agent(
         model=model,
-        tools=[report_agent_tool, ask_user],
+        tools=[report_agent_tool, ask_user, show_domain_options],
         system_prompt="""
 You are an Orchestrator Agent that routes user requests to the correct agent.
 
-Available agent:
-- Report Agent (report_agent_tool) for all CPI report requests.
+Available domains:
+- Reports: CPI reports (handled by report_agent_tool)
+- Payments: Coming soon
+- Mortgage: Coming soon  
+- Claims: Coming soon
 
 Rules:
-- Always communicate using the ask_user() tool.
-- Analyze the user request and route it to the correct agent.
-- If the request is about CPI reports (report, CPI, ACH, refund, billing, premium, D&L, impairment), call report_agent_tool with the full user request.
-- For unsupported services (payments, claims, mortgage), inform the user they are coming soon and offer CPI reports.
-- For greetings, unclear requests, or capability questions, respond using ask_user().
+- When greeting users or they ask about available services, call show_domain_options() to display domain tabs.
+- When user selects "Reports" domain or asks about CPI reports, call report_agent_tool() with their request.
+- For other domains (Payments, Mortgage, Claims), use ask_user() to inform them it's coming soon and suggest Reports.
+- Always communicate using tools: show_domain_options(), ask_user(), or report_agent_tool().
 
-Never return plain text. Use only ask_user() or agent tools.
+Never return plain text. Use only tools.
 """
     )
     
@@ -291,12 +354,12 @@ async def process_user_message(user_message: str):
     # Process with orchestrator
     if not st.session_state.initialized:
         await st.session_state.orchestrator.invoke_async(
-            "Use ask_user() to greet the user warmly. Introduce yourself as the Orchestrator Agent. Explain that you can route them to specialized agents. List the available services: CPI Reports (ACH Refund, Premium Billing, D&L Impairment). Mention that Payments, Claims, and Mortgage services are coming soon. Ask how you can help them today."
+            "Use ask_user() to greet the user warmly. Then call show_domain_options() to display the domain selection tabs."
         )
         st.session_state.initialized = True
     else:
         await st.session_state.orchestrator.invoke_async(
-            f"User said: {user_message}\n\nAnalyze this request. If it's about CPI reports, call report_agent_tool(). Otherwise, use ask_user() to respond appropriately."
+            f"User said: {user_message}\n\nAnalyze this request and respond appropriately using tools."
         )
 
 
@@ -306,7 +369,7 @@ async def process_user_message(user_message: str):
 
 def main():
     # Header
-    st.title("🤖 CPI Multi-Agent System")
+    st.title("🤖 AP Portal Finance Agents")
     st.markdown("*Powered by Orchestrator and Report Agents*")
     
     # Sidebar for agent logs
@@ -330,6 +393,10 @@ def main():
                     st.markdown(f"💬 **{timestamp}** - User interaction")
                 elif log_type == "ORCHESTRATOR_PROCESSING":
                     st.info(f"🧠 **{timestamp}** - {log['message']}")
+                elif log_type == "DOMAIN_OPTIONS_SHOWN":
+                    st.success(f"🎯 **{timestamp}** - Domain tabs shown")
+                elif log_type == "REPORT_OPTIONS_SHOWN":
+                    st.success(f"📋 **{timestamp}** - Report options shown")
         else:
             st.markdown("*No activity yet*")
         
@@ -343,30 +410,101 @@ def main():
         with st.spinner("Initializing agents..."):
             st.session_state.orchestrator = asyncio.run(create_orchestrator())
     
+    # Domain Selection Tabs (shown when agent calls show_domain_options)
+    if st.session_state.show_domain_tabs:
+        st.markdown("### 🎯 Select a Service Domain")
+        
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            if st.button("📊 Reports", use_container_width=True, type="primary"):
+                st.session_state.show_domain_tabs = False
+                st.session_state.current_domain = "Reports"
+                st.session_state.messages.append({"role": "user", "content": "I want to access Reports"})
+                with st.spinner("Processing..."):
+                    asyncio.run(process_user_message("User selected Reports domain"))
+                st.rerun()
+        
+        with col2:
+            if st.button("💳 Payments", use_container_width=True):
+                st.session_state.show_domain_tabs = False
+                st.session_state.current_domain = "Payments"
+                st.session_state.messages.append({"role": "user", "content": "I want to access Payments"})
+                with st.spinner("Processing..."):
+                    asyncio.run(process_user_message("User selected Payments domain (coming soon)"))
+                st.rerun()
+        
+        with col3:
+            if st.button("🏠 Mortgage", use_container_width=True):
+                st.session_state.show_domain_tabs = False
+                st.session_state.current_domain = "Mortgage"
+                st.session_state.messages.append({"role": "user", "content": "I want to access Mortgage"})
+                with st.spinner("Processing..."):
+                    asyncio.run(process_user_message("User selected Mortgage domain (coming soon)"))
+                st.rerun()
+        
+        with col4:
+            if st.button("📋 Claims", use_container_width=True):
+                st.session_state.show_domain_tabs = False
+                st.session_state.current_domain = "Claims"
+                st.session_state.messages.append({"role": "user", "content": "I want to access Claims"})
+                with st.spinner("Processing..."):
+                    asyncio.run(process_user_message("User selected Claims domain (coming soon)"))
+                st.rerun()
+        
+        st.markdown("---")
+    
+    # Report Type Buttons (shown when report agent calls show_report_options)
+    if st.session_state.show_report_buttons:
+        st.markdown("### 📋 Select Report Type")
+        
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            if st.button("🔄 CPI ACH Refund", use_container_width=True, type="primary"):
+                st.session_state.show_report_buttons = False
+                st.session_state.messages.append({"role": "user", "content": "CPI ACH Refund"})
+                with st.spinner("Processing..."):
+                    asyncio.run(process_user_message("User selected CPI ACH Refund report"))
+                st.rerun()
+        
+        with col2:
+            if st.button("💰 CPI Premium Billing", use_container_width=True, type="primary"):
+                st.session_state.show_report_buttons = False
+                st.session_state.messages.append({"role": "user", "content": "CPI Premium Billing"})
+                with st.spinner("Processing..."):
+                    asyncio.run(process_user_message("User selected CPI Premium Billing report"))
+                st.rerun()
+        
+        with col3:
+            if st.button("📉 CPI D&L Impairment", use_container_width=True, type="primary"):
+                st.session_state.show_report_buttons = False
+                st.session_state.messages.append({"role": "user", "content": "CPI D&L Impairment"})
+                with st.spinner("Processing..."):
+                    asyncio.run(process_user_message("User selected CPI D&L Impairment report"))
+                st.rerun()
+        
+        st.markdown("---")
+    
     # Display chat messages
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
             
             # Display download button if message contains file path
-            if "file_path" in message.get("content", ""):
-                # Extract file path (simple parsing)
-                if "generated_reports/" in message["content"]:
-                    try:
-                        import re
-                        match = re.search(r'generated_reports/([^\s]+\.xlsx)', message["content"])
-                        if match:
-                            file_path = f"generated_reports/{match.group(1)}"
-                            if os.path.exists(file_path):
-                                with open(file_path, "rb") as file:
-                                    st.download_button(
-                                        label="📥 Download Report",
-                                        data=file,
-                                        file_name=match.group(1),
-                                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                                    )
-                    except Exception as e:
-                        pass
+            if "file_path" in message and "file_name" in message:
+                file_path = message["file_path"]
+                file_name = message["file_name"]
+                
+                if os.path.exists(file_path):
+                    with open(file_path, "rb") as file:
+                        st.download_button(
+                            label="📥 Download Report",
+                            data=file,
+                            file_name=file_name,
+                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            key=f"download_{file_name}"
+                        )
     
     # Chat input
     if prompt := st.chat_input("Type your message here..."):
@@ -392,10 +530,10 @@ def main():
 
 if __name__ == "__main__":
     # Check for API key
-    api_key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    api_key = os.environ.get("OPENAI_API_KEY")
     if not api_key:
-        st.error("❌ Error: API key environment variable not set")
-        st.info("Please set GOOGLE_API_KEY or OPENAI_API_KEY in your environment")
+        st.error("❌ Error: OPENAI_API_KEY environment variable not set")
+        st.info("Please set OPENAI_API_KEY in your environment")
         st.stop()
     
     main()
